@@ -125,18 +125,50 @@ class Array:
 
         return flat_idx
 
-    def __getitem__(self, index: Union[int, Tuple[int, ...]]) -> Union[Any, "Array"]:
-        """Get element or subarray at index.
+    def _row(self, i: int) -> "Array":
+        """Return the i-th sub-array along axis 0 (a copy), dropping one dim."""
+        row_size = prod(self.shape[1:])
+        start = i * row_size
+        return Array(self.data[start : start + row_size], shape=self.shape[1:])
 
-        Args:
-            index: Index or tuple of indices
+    def _take_axis0(self, indices) -> "Array":
+        """Stack the given axis-0 positions into a new array (a copy)."""
+        indices = list(indices)
+        if self.ndim == 1:
+            return Array([self.data[i] for i in indices], shape=(len(indices),))
+        row_size = prod(self.shape[1:])
+        data: List = []
+        for i in indices:
+            start = i * row_size
+            data.extend(self.data[start : start + row_size])
+        return Array(data, shape=(len(indices),) + self.shape[1:])
 
-        Returns:
-            Element value or Array view
+    def __getitem__(self, index: Union[int, slice, Tuple[int, ...]]) -> Any:
+        """Index or slice along axis 0.
+
+        - ``arr[i]``: element for 1-D, a sub-array (row, copy) for N-D.
+        - ``arr[a:b:s]``: a sub-array along axis 0 (copy).
+
+        Full integer tuples (``arr[i, j]``) return a single element. Multi-axis
+        slicing is not supported yet.
         """
-        # Placeholder implementation - just return element for now
-        flat_idx = self._to_flat_index(index)
-        return self.data[flat_idx]
+        if isinstance(index, slice):
+            if self.ndim == 0:
+                raise IndexError("too many indices for 0-d array")
+            return self._take_axis0(range(*index.indices(self.shape[0])))
+        if isinstance(index, int) and self.ndim > 1:
+            i = index + self.shape[0] if index < 0 else index
+            if not 0 <= i < self.shape[0]:
+                raise IndexError(
+                    f"index {index} is out of bounds for axis 0 "
+                    f"with size {self.shape[0]}"
+                )
+            return self._row(i)
+        if isinstance(index, tuple) and any(isinstance(x, slice) for x in index):
+            raise NotImplementedError(
+                "multi-axis slicing (e.g. arr[:, 0]) is not supported yet"
+            )
+        return self.data[self._to_flat_index(index)]
 
     def __setitem__(self, index: Union[int, Tuple[int, ...]], value: Any) -> None:
         """Set element at index.
@@ -145,7 +177,10 @@ class Array:
             index: Index or tuple of indices
             value: Value to set
         """
-        # Placeholder implementation
+        if isinstance(index, slice) or (
+            isinstance(index, tuple) and any(isinstance(x, slice) for x in index)
+        ):
+            raise NotImplementedError("slice assignment is not supported yet")
         flat_idx = self._to_flat_index(index)
         self.data[flat_idx] = value
 
@@ -158,14 +193,8 @@ class Array:
         """
         if self.ndim == 0:
             raise TypeError("iteration over a 0-d array")
-        if self.ndim == 1:
-            yield from self.data
-            return
-        row_size = prod(self.shape[1:])
-        sub_shape = self.shape[1:]
         for i in range(self.shape[0]):
-            start = i * row_size
-            yield Array(self.data[start : start + row_size], shape=sub_shape)
+            yield self[i]
 
     def __len__(self) -> int:
         """Length along axis 0 (NumPy semantics); 0-d arrays have no length."""
