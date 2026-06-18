@@ -125,6 +125,50 @@ def test_array_is_unhashable():
         hash(Array([1, 2, 3]))
 
 
+def test_partial_indexing_returns_row():
+    a = Array([[1, 2, 3], [4, 5, 6]])
+    assert a[0].shape == (3,)
+    assert a[0].data == [1, 2, 3]
+    assert a[-1].data == [4, 5, 6]
+    # 3-D: arr[i] returns a 2-D sub-array.
+    b = Array([[[1, 2], [3, 4]], [[5, 6], [7, 8]]])
+    assert b[1].shape == (2, 2)
+    assert b[1].data == [5, 6, 7, 8]
+    with pytest.raises(IndexError):
+        a[5]
+
+
+def test_slicing_axis0():
+    a = Array([10, 20, 30, 40, 50])
+    assert a[1:4].data == [20, 30, 40]
+    assert a[1:4].shape == (3,)
+    assert a[::2].data == [10, 30, 50]
+    assert a[::-1].data == [50, 40, 30, 20, 10]
+    assert a[5:5].data == []  # empty slice
+    # 2-D slice keeps axis 0.
+    m = Array([[1, 2], [3, 4], [5, 6]])
+    assert m[0:2].shape == (2, 2)
+    assert m[0:2].data == [1, 2, 3, 4]
+    assert m[1:].data == [3, 4, 5, 6]
+
+
+def test_slicing_returns_copies():
+    a = Array([1, 2, 3, 4])
+    s = a[1:3]
+    s[0] = 99
+    assert a.data == [1, 2, 3, 4]  # original untouched
+
+
+def test_unsupported_slice_paths_raise_clearly():
+    a = Array([[1, 2, 3], [4, 5, 6]])
+    with pytest.raises(NotImplementedError):
+        a[:, 0]
+    with pytest.raises(NotImplementedError):
+        a[0, 1:3]
+    with pytest.raises(NotImplementedError):
+        a[0:1] = 5
+
+
 def test_iteration_yields_rows_not_empty():
     # 1-D iterates scalar elements.
     assert list(Array([1, 2, 3])) == [1, 2, 3]

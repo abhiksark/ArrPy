@@ -10,6 +10,7 @@ This is ArrPy v0.1.0 - a minimal implementation focusing on core array functiona
 
 - N-dimensional array support with row-major (C-style) memory layout
 - Integer indexing with negative-index support
+- Slicing along axis 0 (e.g. `arr[a:b:s]`), returning copies
 - Element-wise arithmetic operations (+, -, *, /)
 - Element-wise comparisons (==, !=, <, <=, >, >=) and unary -, +, abs()
 - Broadcasting support for compatible shapes
@@ -46,7 +47,7 @@ arr2 = Array([1, 2, 3, 4, 5, 6], shape=(2, 3))
 arr3 = Array([1, 2, 3, 4, 5])
 ```
 
-### Indexing
+### Indexing and Slicing
 
 ```python
 # Get element
@@ -57,6 +58,13 @@ arr1[1, 2] = 10
 
 # Negative indexing
 corner = arr1[-1, -1]  # Last element
+
+# Row of a 2-D array (sub-array along axis 0)
+row = arr1[0]         # Array([1, 2, 3], shape=(3,))
+
+# Slice along axis 0 (returns a copy)
+top = arr1[0:1]       # first row as a (1, 3) array
+rev = Array([1, 2, 3])[::-1]  # Array([3, 2, 1], shape=(3,))
 ```
 
 ### Arithmetic Operations
